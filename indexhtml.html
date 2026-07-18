@@ -1,59 +1,308 @@
-<div>Teachable Machine Image Model</div>
-<button type="button" onclick="init()">Start</button>
-<div id="webcam-container"></div>
-<div id="label-container"></div>
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teachable Machine AI Dashboard</title>
+    <!-- นำเข้า Font สวยๆ -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #10b981;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Sarabun', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            background-color: var(--card-bg);
+            width: 100%;
+            max-width: 500px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3), 0 8px 10px -6px rgba(0, 0, 0, 0.3);
+            padding: 30px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+            letter-spacing: 0.5px;
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-bottom: 24px;
+        }
+
+        /* ปุ่ม Start Container */
+        .btn-container {
+            margin-bottom: 24px;
+        }
+
+        .btn-start {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 32px;
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 6px -1px rgba(59, 130, 246, 0.4);
+        }
+
+        .btn-start:hover {
+            background-color: var(--primary-hover);
+            transform: translateY(-1px);
+        }
+
+        .btn-start:active {
+            transform: translateY(1px);
+        }
+
+        .btn-start:disabled {
+            background-color: #475569;
+            color: #94a3b8;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+
+        /* หน้าจอกล้อง Webcam - แก้ไขให้เห็นภาพชัดเจน */
+        .webcam-wrapper {
+            width: 240px;
+            height: 240px;
+            margin: 0 auto 24px auto;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 4px solid #334155;
+            background-color: #0f172a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* บังคับให้ Canvas ของกล้องแสดงผลเต็มพื้นที่พอดี */
+        .webcam-wrapper canvas {
+            width: 100% !important;
+            height: 100% !important;
+            display: block;
+            object-fit: cover;
+        }
+
+        /* Status / Timer Text */
+        .status-text {
+            font-size: 0.85rem;
+            color: var(--accent);
+            margin-bottom: 16px;
+            height: 20px;
+            font-weight: 300;
+        }
+
+        /* Result Labels */
+        #label-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            text-align: left;
+        }
+
+        .label-row {
+            background: rgba(15, 23, 42, 0.6);
+            padding: 12px 16px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.02);
+        }
+
+        .label-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+            font-size: 0.95rem;
+        }
+
+        .label-name {
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .label-val {
+            font-family: monospace;
+            color: var(--accent);
+        }
+
+        .progress-bar-bg {
+            background-color: #334155;
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            background-color: var(--accent);
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Teachable Machine Image Model</h1>
+    <div class="subtitle">ระบบวิเคราะห์รูปภาพผ่านเว็บแคม (อัปเดตทุก 3 วินาที)</div>
+    
+    <div class="btn-container">
+        <button type="button" class="btn-start" id="start-btn" onclick="init()">เปิดใช้งานกล้อง</button>
+    </div>
+
+    <!-- กล้องจะถูกใส่เข้ามาด้านใน wrapper นี้ -->
+    <div class="webcam-wrapper" id="webcam-container"></div>
+
+    <div class="status-text" id="status-display">กดปุ่มด้านบนเพื่อเริ่มการทำงาน</div>
+
+    <div id="label-container">
+        <!-- ผลลัพธ์จะถูกแสดงที่นี่ -->
+    </div>
+</div>
+
+<!-- Scripts -->
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+
 <script type="text/javascript">
-    // More API functions here:
-    // https://github.com/googlecreativelab/teachablemachine-community/tree/master/libraries/image
-
-    // the link to your model provided by Teachable Machine export panel
     const URL = "https://teachablemachine.withgoogle.com/models/xCTaJNnhZ/";
-
     let model, webcam, labelContainer, maxPredictions;
+    
+    // ตั้งค่าตัวแปรสำหรับการหน่วงเวลาทำงานทุกๆ 3 วินาที
+    let lastPredictTime = 0;
+    const predictInterval = 3000; 
 
-    // Load the image model and setup the webcam
     async function init() {
+        const startBtn = document.getElementById("start-btn");
+        startBtn.disabled = true;
+        startBtn.innerText = "กำลังโหลดโมเดล...";
+
         const modelURL = URL + "model.json";
         const metadataURL = URL + "metadata.json";
 
-        // load the model and metadata
-        // Refer to tmImage.loadFromFiles() in the API to support files from a file picker
-        // or files from your local hard drive
-        // Note: the pose library adds "tmImage" object to your window (window.tmImage)
-        model = await tmImage.load(modelURL, metadataURL);
-        maxPredictions = model.getTotalClasses();
+        try {
+            model = await tmImage.load(modelURL, metadataURL);
+            maxPredictions = model.getTotalClasses();
 
-        // Convenience function to setup a webcam
-        const flip = true; // whether to flip the webcam
-        webcam = new tmImage.Webcam(200, 200, flip); // width, height, flip
-        await webcam.setup(); // request access to the webcam
-        await webcam.play();
-        window.requestAnimationFrame(loop);
+            const flip = true; 
+            // ตั้งค่าขนาดกล้องให้ตรงตาม wrapper เพื่อความคมชัด
+            webcam = new tmImage.Webcam(240, 240, flip); 
+            await webcam.setup(); 
+            await webcam.play();
+            
+            // เริ่มต้นจับเวลาลูปการทำงาน
+            lastPredictTime = performance.now();
+            window.requestAnimationFrame(loop);
 
-        // append elements to the DOM
-        document.getElementById("webcam-container").appendChild(webcam.canvas);
-        labelContainer = document.getElementById("label-container");
-        for (let i = 0; i < maxPredictions; i++) { // and class labels
-            labelContainer.appendChild(document.createElement("div"));
+            // เคลียร์และใส่หน้ากล้องลงในคอนเทนเนอร์
+            const webcamContainer = document.getElementById("webcam-container");
+            webcamContainer.innerHTML = ""; 
+            webcamContainer.appendChild(webcam.canvas);
+            
+            // สร้าง UI แสดงผลลัพธ์
+            labelContainer = document.getElementById("label-container");
+            labelContainer.innerHTML = ""; 
+            
+            for (let i = 0; i < maxPredictions; i++) {
+                const row = document.createElement("div");
+                row.className = "label-row";
+                row.innerHTML = `
+                    <div class="label-info">
+                        <span class="label-name" id="class-name-${i}">-</span>
+                        <span class="label-val" id="class-val-${i}">0%</span>
+                    </div>
+                    <div class="progress-bar-bg">
+                        <div class="progress-bar-fill" id="class-bar-${i}"></div>
+                    </div>
+                `;
+                labelContainer.appendChild(row);
+            }
+            
+            startBtn.innerText = "ระบบกำลังทำงาน";
+            document.getElementById("status-display").innerText = "วิเคราะห์ผลครั้งแรก...";
+            
+            // สั่งทำนายผลรอบแรกทันที
+            await predict();
+
+        } catch (error) {
+            console.error(error);
+            alert("ไม่สามารถเข้าถึงกล้องหรือโหลดโมเดลได้ กรุณาตรวจสอบสิทธิ์การเข้าถึงกล้องบนเบราว์เซอร์");
+            startBtn.disabled = false;
+            startBtn.innerText = "เปิดใช้งานกล้อง";
         }
     }
 
-    async function loop() {
-        webcam.update(); // update the webcam frame
-        await predict();
+    async function loop(timestamp) {
+        webcam.update(); // อัปเดตภาพเคลื่อนไหวของกล้องตลอดเวลาให้ลื่นไหล
+        
+        const elapsed = timestamp - lastPredictTime;
+        
+        // แสดงการนับถอยหลังบนหน้าจอ
+        const timeLeft = Math.max(0, Math.ceil((predictInterval - elapsed) / 1000));
+        if (timeLeft > 0) {
+            document.getElementById("status-display").innerText = `🔄 จะวิเคราะห์ผลใหม่ในอีก ${timeLeft} วินาที`;
+        }
+
+        // ทำงานเมื่อเวลาผ่านไปครบทุกๆ 3 วินาที
+        if (elapsed >= predictInterval) {
+            document.getElementById("status-display").innerText = "⚡ กำลังวิเคราะห์ผล...";
+            await predict();
+            lastPredictTime = timestamp; 
+        }
+
         window.requestAnimationFrame(loop);
     }
 
-    // run the webcam image through the image model
     async function predict() {
-        // predict can take in an image, video or canvas html element
+        if (!model || !webcam) return;
+        
         const prediction = await model.predict(webcam.canvas);
+        
         for (let i = 0; i < maxPredictions; i++) {
-            const classPrediction =
-                prediction[i].className + ": " + prediction[i].probability.toFixed(2);
-            labelContainer.childNodes[i].innerHTML = classPrediction;
+            const className = prediction[i].className;
+            const probability = prediction[i].probability;
+            const percentage = (probability * 100).toFixed(0) + "%";
+            
+            document.getElementById(`class-name-${i}`).innerText = className;
+            document.getElementById(`class-val-${i}`).innerText = percentage;
+            document.getElementById(`class-bar-${i}`).style.width = percentage;
         }
     }
 </script>
+
+</body>
+</html>
